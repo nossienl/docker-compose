@@ -1,0 +1,56 @@
+version: "3"
+services:
+  database:
+    ports:
+      - "5432:5432"
+    image: postgis/postgis:13-master
+    # Required when running on platform other than amd64, like Apple M1/M2:
+    # platform: linux/amd64
+    volumes:
+      - ./data/database:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: "directus"
+      POSTGRES_PASSWORD: "directus"
+      POSTGRES_DB: "directus"
+
+  cache:
+    image: redis:6
+
+  directus:
+    image: directus/directus:11.14.1
+    ports:
+      - 8055:8055
+    volumes:
+      - ./uploads:/directus/uploads
+      - ./extensions:/directus/extensions
+    depends_on:
+      - cache
+      - database
+    environment:
+      SECRET: "RANDOM STRING"
+
+      DB_CLIENT: "pg"
+      DB_HOST: "database"
+      DB_PORT: "5432"
+      DB_DATABASE: "directus"
+      DB_USER: "directus"
+      DB_PASSWORD: "directus"
+
+      CACHE_ENABLED: "true"
+      CACHE_AUTO_PURGE: "true"
+      CACHE_STORE: "redis"
+      REDIS: "redis://cache:6379"
+
+      ADMIN_EMAIL: "ENTER_ADMIN_EMAIL"
+      ADMIN_PASSWORD: "ENTER_ADMIN_PASSWORD"
+
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: "FILL IN URLS , SEPARATED OR * WILDCARD"
+
+      # Make sure to set this in production
+      # (see https://docs.directus.io/self-hosted/config-options#general)
+      PUBLIC_URL: "DIRECTUS URL THAT CAN BE ACCESSED FROM THE WEB"
+
+    # Environment variables can also be defined in a file (for example `.env`):
+    # env_file:
+    #     - .env
